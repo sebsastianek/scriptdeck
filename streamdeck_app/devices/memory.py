@@ -54,12 +54,20 @@ class MemoryDevice(DeviceAdapter):
     def on_key_event(self, callback: KeyEventCallback) -> None:
         self._callback = callback
 
+    @property
+    def images(self) -> dict[int, bytes | None]:
+        """Read-only view of stored key images, by index."""
+        return self._images
+
+    def simulate_key_event(self, event: KeyEvent) -> None:
+        """Fire `event` to the registered callback (no-op if none)."""
+        if self._callback is not None:
+            self._callback(event)
+
     def press(self, key_index: int) -> None:
         """Simulate a key press, firing the registered callback."""
-        if self._callback is not None:
-            self._callback(KeyEvent(key_index=key_index, pressed=True))
+        self.simulate_key_event(KeyEvent(key_index=key_index, pressed=True))
 
     def release(self, key_index: int) -> None:
         """Simulate a key release, firing the registered callback."""
-        if self._callback is not None:
-            self._callback(KeyEvent(key_index=key_index, pressed=False))
+        self.simulate_key_event(KeyEvent(key_index=key_index, pressed=False))
