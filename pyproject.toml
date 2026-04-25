@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "streamdeck-app"
+version = "0.1.0"
+description = "Desktop app to control Stream Deck-like devices on macOS, with a pluggable device-adapter and per-key programmable actions."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "sebsastianek" }]
+dependencies = [
+    "PyQt6>=6.6",
+    "streamdeck>=0.9.5",
+    "Pillow>=10.0",
+    "pynput>=1.7.6",
+    "hidapi>=0.14",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "pytest-mock>=3.12",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "types-Pillow>=10.0",
+]
+build = [
+    "py2app>=0.28",
+]
+
+[project.scripts]
+streamdeck-app = "streamdeck_app.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["streamdeck_app*"]
+exclude = ["tests*"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PL"]
+ignore = ["PLR0913"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
