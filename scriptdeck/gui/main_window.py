@@ -537,6 +537,53 @@ class MainWindow(QMainWindow):
         self._edit_form_getter = getter
         self._edit_form_layout.addWidget(widget)
 
+        hint = self._action_hint(action_type)
+        if hint is not None:
+            self._edit_form_layout.addWidget(hint)
+
+    def _action_hint(self, action_type: str) -> QLabel | None:
+        """Build a contextual help label shown beneath the action params form."""
+        if action_type == "run_script":
+            path = _scripts_dir()
+            if not _list_scripts():
+                text = (
+                    "<b>No scripts yet.</b><br>"
+                    "Drop an executable file into:<br>"
+                    f"<code>{path}</code><br>"
+                    "<small>The shebang line decides the interpreter — e.g. "
+                    "<code>#!/bin/bash</code>, "
+                    "<code>#!/usr/bin/env python3</code>, "
+                    "<code>#!/usr/bin/osascript</code>. The file is auto-chmod +x "
+                    "before running. Use the <i>Scripts folder…</i> button below "
+                    "to open the directory in Finder.</small>"
+                )
+            else:
+                text = (
+                    f"<small>Reading scripts from <code>{path}</code>. "
+                    "The shebang line decides the interpreter; the file is "
+                    "auto-chmod +x before running.</small>"
+                )
+        elif action_type == "switch_profile":
+            if len(self._profiles) <= 1:
+                text = (
+                    "<b>Only one profile.</b><br>"
+                    "<small>Add more profiles in the sidebar (left), then point "
+                    "this key at one to switch profiles on press.</small>"
+                )
+            else:
+                text = (
+                    "<small>Pressing this key will switch the active profile to "
+                    "the one selected above.</small>"
+                )
+        else:
+            return None
+
+        label = QLabel(text)
+        label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setStyleSheet("color: gray; padding: 4px 0;")
+        return label
+
     def _load_editor_from_key(self, idx: int) -> None:
         prof = self._profiles[self._active_profile_idx]
         page = prof.current_page()
