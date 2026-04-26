@@ -9,6 +9,7 @@ import pytest
 
 from scriptdeck.core import (
     Action,
+    ActionContext,
     DeviceLayout,
     Key,
     Page,
@@ -27,7 +28,7 @@ class _EchoAction(Action):
     def __init__(self, msg: str) -> None:
         self.msg = msg
 
-    def execute(self) -> None:
+    def execute(self, ctx: ActionContext | None = None) -> None:
         return None
 
     def _params(self) -> dict[str, Any]:

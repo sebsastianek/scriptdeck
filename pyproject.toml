@@ -14,7 +14,6 @@ dependencies = [
     "PyQt6>=6.6",
     "streamdeck>=0.9.5",
     "Pillow>=10.0",
-    "pynput>=1.7.6",
     "hidapi>=0.14",
 ]
 

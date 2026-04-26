@@ -2,6 +2,7 @@
 
 from scriptdeck.core.action import (
     Action,
+    ActionContext,
     ActionExecutionError,
     action_from_dict,
     list_action_types,
@@ -17,6 +18,7 @@ from scriptdeck.core.store import ProfileStore
 
 __all__ = [
     "Action",
+    "ActionContext",
     "ActionExecutionError",
     "DeviceAdapter",
     "DeviceLayout",

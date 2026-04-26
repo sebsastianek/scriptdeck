@@ -6,7 +6,13 @@ import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from scriptdeck.core import ActionExecutionError, DeviceAdapter, KeyEvent, Profile
+from scriptdeck.core import (
+    ActionContext,
+    ActionExecutionError,
+    DeviceAdapter,
+    KeyEvent,
+    Profile,
+)
 from scriptdeck.core.models import Key
 from scriptdeck.core.store import ProfileStore
 from scriptdeck.gui.image_render import render_key_image
@@ -40,6 +46,7 @@ class DeviceController:
             thread_name_prefix="action_exec",
         )
         self._event_callback: Callable[[KeyEvent], None] | None = None
+        self.switch_profile_callback: Callable[[str], None] | None = None
 
     def attach(self) -> None:
         """Connect device, register callback, and render the active page."""
@@ -60,9 +67,9 @@ class DeviceController:
         self.apply_profile()
 
     def _run_action(self, action: object) -> None:
+        ctx = ActionContext(switch_profile=self.switch_profile_callback)
         try:
-            # We know this is an Action at runtime
-            action.execute()  # type: ignore[union-attr]
+            action.execute(ctx)  # type: ignore[union-attr]
         except ActionExecutionError:
             logger.exception("Action execution failed")
         except Exception:  # noqa: BLE001

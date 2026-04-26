@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -30,7 +30,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from scriptdeck.core import Profile, action_from_dict, list_action_types
+from scriptdeck.actions import (
+    describe_actions as _describe_actions,
+    list_scripts as _list_scripts,
+    scripts_dir as _scripts_dir,
+)
+from scriptdeck.core import Profile, action_from_dict
 from scriptdeck.core.models import Key, Page
 from scriptdeck.core.store import ProfileStore
 from scriptdeck.gui.action_form import build_action_form
@@ -38,25 +43,6 @@ from scriptdeck.gui.controller import DeviceController
 from scriptdeck.gui.image_render import render_key_image
 
 logger = logging.getLogger(__name__)
-
-# Robust import of sibling features that may not exist in this worktree.
-try:
-    from scriptdeck.actions import describe_actions as _describe_actions
-except ImportError:
-
-    def _describe_actions() -> list[dict[str, Any]]:  # type: ignore[misc]
-        return []
-
-
-try:
-    from scriptdeck.devices import discover_devices
-except ImportError:
-    discover_devices = None  # type: ignore[misc,assignment]
-
-try:
-    from scriptdeck.devtools.virtual_device import VirtualStreamDeck
-except ImportError:
-    VirtualStreamDeck = None  # type: ignore[misc,assignment]
 
 
 _TEXTAREA_HINTS = ("script", "command", "code", "body")
@@ -74,68 +60,44 @@ def _widget_for(python_type: str, field_name: str) -> str:
 
 
 def _normalize_entry(entry: dict[str, Any]) -> dict[str, Any]:
-    """Convert an actions-worker meta entry to the shape main_window/action_form expects.
+    """Flatten describe_actions() entries into the shape build_action_form expects.
 
-    Source shape: {type_name, display_name, param_schema: {name: {type, default}}}.
-    Target shape: {type, label, fields: [{name, label, widget, default, _python_type}]}.
+    Source: {type_name, display_name, param_schema: {name: {type, default, options_source?}}}.
+    Target: {type, label, fields: [{name, label, widget, default, _python_type, _options_source}]}.
     """
-    type_name = entry.get("type_name") or entry.get("type", "")
-    display = entry.get("display_name") or entry.get("label") or type_name
+    type_name = entry["type_name"]
     fields: list[dict[str, Any]] = []
-    schema = entry.get("param_schema")
-    if isinstance(schema, dict):
-        for name, spec in schema.items():
-            ptype = str(spec.get("type", "str"))
-            default = spec.get("default")
-            if default is None:
-                default = "" if ptype in {"str", "float"} else (0 if ptype == "int" else False)
-            fields.append(
-                {
-                    "name": name,
-                    "label": name.replace("_", " ").title(),
-                    "widget": _widget_for(ptype, name),
-                    "default": default,
-                    "_python_type": ptype,
-                }
-            )
-    elif isinstance(entry.get("fields"), list):
-        fields = list(entry["fields"])
-    return {"type": type_name, "label": display, "fields": fields}
+    for name, spec in entry["param_schema"].items():
+        ptype = spec["type"]
+        default = spec.get("default")
+        if default is None:
+            default = "" if ptype in {"str", "float"} else (0 if ptype == "int" else False)
+        fields.append(
+            {
+                "name": name,
+                "label": name.replace("_", " ").title(),
+                "widget": _widget_for(ptype, name),
+                "default": default,
+                "_python_type": ptype,
+                "_options_source": spec.get("options_source"),
+            }
+        )
+    return {"type": type_name, "label": entry["display_name"], "fields": fields}
 
 
 def _action_meta() -> list[dict[str, Any]]:
     """Return normalized action metadata for the GUI."""
-    raw = _describe_actions()
-    if raw:
-        return [_normalize_entry(m) for m in raw]
-    # Minimal fallback so the combo box is never totally empty when actions
-    # have been registered but describe_actions() is missing.
-    return [
-        {"type": t, "label": t.replace("_", " ").title(), "fields": []}
-        for t in list_action_types()
-    ]
+    return [_normalize_entry(m) for m in _describe_actions()]
 
 
 def _coerce_param(value: Any, python_type: str) -> Any:
     """Coerce a form-supplied value to the field's declared python type."""
     if python_type == "int":
-        return int(value) if not isinstance(value, bool) else int(value)
+        return int(value)
     if python_type == "float":
         return float(value) if value != "" else 0.0
     if python_type == "bool":
         return bool(value)
-    if python_type == "list":
-        if isinstance(value, list):
-            return value
-        text = str(value).strip()
-        if not text:
-            return []
-        import json as _json
-        try:
-            parsed = _json.loads(text)
-        except _json.JSONDecodeError:
-            return []
-        return parsed if isinstance(parsed, list) else []
     return value  # str / unknown
 
 
@@ -206,9 +168,15 @@ class MainWindow(QMainWindow):
         self._status = QStatusBar(self)
         self.setStatusBar(self._status)
         self._status.addWidget(QLabel(f"Device: {self._controller.device.name}"))
+        scripts_btn = QPushButton("Scripts folder…", self)
+        scripts_btn.clicked.connect(self._on_open_scripts_folder)
+        self._status.addPermanentWidget(scripts_btn)
         reconnect_btn = QPushButton("Reconnect", self)
         reconnect_btn.clicked.connect(self._on_reconnect)
         self._status.addPermanentWidget(reconnect_btn)
+
+        # Let actions reach back into us (SwitchProfileAction needs this).
+        self._controller.switch_profile_callback = self.switch_profile_by_name
 
         self._refresh_profile_list()
         self._refresh_page_tabs()
@@ -536,6 +504,21 @@ class MainWindow(QMainWindow):
     def _on_action_type_changed(self, _index: int) -> None:
         self._rebuild_action_form()
 
+    def _resolve_dynamic_options(self, meta: dict[str, Any]) -> dict[str, Any]:
+        """Walk meta fields, replacing any `_options_source` with a live combobox."""
+        new_fields: list[dict[str, Any]] = []
+        for f in meta.get("fields", []):
+            f = dict(f)
+            src = f.get("_options_source")
+            if src == "scripts":
+                f["options"] = _list_scripts()
+                f["widget"] = "combobox"
+            elif src == "profiles":
+                f["options"] = [p.name for p in self._profiles]
+                f["widget"] = "combobox"
+            new_fields.append(f)
+        return {**meta, "fields": new_fields}
+
     def _rebuild_action_form(self, initial_values: dict[str, Any] | None = None) -> None:
         # Clear old form
         while self._edit_form_layout.count():
@@ -546,7 +529,7 @@ class MainWindow(QMainWindow):
         self._edit_form_getter = None
 
         action_type = self._edit_action_type.currentData()
-        meta = _meta_for_type(action_type)
+        meta = self._resolve_dynamic_options(_meta_for_type(action_type))
         widget, getter = build_action_form(
             self._edit_form_container, meta, initial_values=initial_values
         )
@@ -648,6 +631,27 @@ class MainWindow(QMainWindow):
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "Reconnect failed", str(exc))
             logger.exception("Reconnect failed")
+
+    # ------------------------------------------------------------------
+    # Open scripts folder in Finder
+    # ------------------------------------------------------------------
+    def _on_open_scripts_folder(self) -> None:
+        import subprocess
+        subprocess.Popen(["open", str(_scripts_dir())])
+
+    # ------------------------------------------------------------------
+    # Action-driven profile switch (called from worker thread)
+    # ------------------------------------------------------------------
+    def switch_profile_by_name(self, name: str) -> None:
+        """Schedule a profile switch on the GUI thread."""
+        QTimer.singleShot(0, lambda: self._switch_profile_by_name_impl(name))
+
+    def _switch_profile_by_name_impl(self, name: str) -> None:
+        for i, p in enumerate(self._profiles):
+            if p.name == name:
+                self._switch_to_profile(i)
+                return
+        logger.warning("switch_profile: no profile named %r", name)
 
     # ------------------------------------------------------------------
     # Close event

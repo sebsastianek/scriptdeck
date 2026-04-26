@@ -9,6 +9,7 @@ import pytest
 
 from scriptdeck.core import (
     Action,
+    ActionContext,
     ActionExecutionError,
     DeviceLayout,
     KeyEvent,
@@ -30,7 +31,7 @@ class _FakeAction(Action):
         self.value = value
         self.executed = False
 
-    def execute(self) -> None:
+    def execute(self, ctx: ActionContext | None = None) -> None:
         self.executed = True
 
     def _params(self) -> dict[str, Any]:
@@ -131,7 +132,7 @@ def test_action_execution_error_is_logged_not_raised() -> None:
     class _BoomAction(Action):
         type_name = "_test_boom"
 
-        def execute(self) -> None:
+        def execute(self, ctx: ActionContext | None = None) -> None:
             raise ActionExecutionError("boom")
 
         def _params(self) -> dict[str, Any]:

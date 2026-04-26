@@ -7,6 +7,8 @@ via `@register_action`. `to_dict`/`action_from_dict` give round-trip JSON serial
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, ClassVar
 
 
@@ -14,12 +16,23 @@ class ActionExecutionError(RuntimeError):
     """Raised by an Action when it fails at runtime."""
 
 
+@dataclass
+class ActionContext:
+    """Runtime affordances passed into `Action.execute()`.
+
+    Lets actions reach back into the host (e.g. switch profiles) without a
+    direct dependency on the GUI/controller layer.
+    """
+
+    switch_profile: Callable[[str], None] | None = None
+
+
 class Action(ABC):
     """Base class for everything a key can do.
 
     Subclasses must:
       - set `type_name: ClassVar[str]` to a unique stable identifier
-      - implement `execute()` (called when the bound key is pressed)
+      - implement `execute(ctx)` (called when the bound key is pressed)
       - implement `_params()` (return a JSON-serializable dict of constructor args)
       - implement `from_params(params)` (reconstruct from that dict)
 
@@ -30,7 +43,7 @@ class Action(ABC):
     type_name: ClassVar[str] = ""
 
     @abstractmethod
-    def execute(self) -> None:
+    def execute(self, ctx: ActionContext | None = None) -> None:
         """Perform the action. May raise `ActionExecutionError`."""
 
     @abstractmethod

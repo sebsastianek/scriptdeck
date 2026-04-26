@@ -10,10 +10,7 @@ from __future__ import annotations
 
 from setuptools import setup
 
-try:
-    from scriptdeck import __version__ as VERSION
-except Exception:  # pragma: no cover
-    VERSION = "0.1.0"
+from scriptdeck import __version__ as VERSION
 
 APP = ["scriptdeck/__main__.py"]
 
@@ -26,8 +23,7 @@ OPTIONS = {
         "CFBundleVersion": VERSION,
         "CFBundleShortVersionString": VERSION,
         "NSHighResolutionCapable": True,
-        "NSAppleEventsUsageDescription": "Used to run AppleScript actions you configure.",
-        "NSAccessibilityUsageDescription": "Used to send keystroke actions to other apps.",
+        "NSAppleEventsUsageDescription": "Used by user scripts that invoke AppleScript / osascript.",
     },
 }
 

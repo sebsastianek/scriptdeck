@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import logging
 import sys
 import warnings
@@ -11,50 +10,25 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
 
+import scriptdeck.actions  # noqa: F401  (registers built-in actions on import)
 from scriptdeck.core import DeviceAdapter
 from scriptdeck.core.store import ProfileStore
+from scriptdeck.devices import discover_devices
+from scriptdeck.devtools.virtual_device import VirtualStreamDeck
 from scriptdeck.gui.controller import DeviceController
 from scriptdeck.gui.main_window import MainWindow
 
-# Sibling features — may not exist in this worktree.
-with contextlib.suppress(ImportError):
-    import scriptdeck.actions  # noqa: F401
-
-try:
-    from scriptdeck.devices import discover_devices
-except ImportError:
-    discover_devices = None  # type: ignore[misc,assignment]
-
-try:
-    from scriptdeck.devtools.virtual_device import VirtualStreamDeck
-except ImportError:
-    VirtualStreamDeck = None  # type: ignore[misc,assignment]
-
 
 def _pick_device(virtual: bool) -> DeviceAdapter:
-    if virtual:
-        if VirtualStreamDeck is None:
-            raise RuntimeError(
-                "--virtual requested but VirtualStreamDeck is not available"
-            )
-        device: DeviceAdapter = VirtualStreamDeck()
-        device.connect()
-        return device
-
-    if discover_devices is not None:
+    if not virtual:
         found = discover_devices()
         if found:
             device = found[0]
             device.connect()
             return device
-
-    warnings.warn(
-        "No physical device found; falling back to virtual device.",
-        stacklevel=2,
-    )
-    if VirtualStreamDeck is None:
-        raise RuntimeError(
-            "No device discovered and VirtualStreamDeck is not available"
+        warnings.warn(
+            "No physical device found; falling back to virtual device.",
+            stacklevel=2,
         )
     device = VirtualStreamDeck()
     device.connect()
@@ -62,7 +36,7 @@ def _pick_device(virtual: bool) -> DeviceAdapter:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Stream Deck desktop app")
+    parser = argparse.ArgumentParser(description="ScriptDeck")
     parser.add_argument(
         "--virtual",
         action="store_true",
@@ -81,11 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("ScriptDeck")
 
-    store = ProfileStore(
-        path=ProfileStore(path=Path(args.profile_path)).path
-        if args.profile_path
-        else None
-    )
+    store = ProfileStore(path=Path(args.profile_path) if args.profile_path else None)
     profiles, active_idx = store.load()
 
     device = _pick_device(virtual=args.virtual)
@@ -109,7 +79,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     window.show()
 
-    # If we launched a virtual device, show its window too when available.
     if args.virtual and hasattr(device, "show"):
         device.show()  # type: ignore[union-attr]
 
