@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from streamdeck_app.devtools.virtual_device import VirtualStreamDeck
+from scriptdeck.devtools.virtual_device import VirtualStreamDeck
 
 __all__ = ["VirtualStreamDeck"]

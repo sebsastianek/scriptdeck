@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from streamdeck_app.actions.url import OpenURLAction
-from streamdeck_app.core.action import action_from_dict
+from scriptdeck.actions.url import OpenURLAction
+from scriptdeck.core.action import action_from_dict
 
 
 def test_execute_happy_path(mocker: Any) -> None:
-    mock_open = mocker.patch("streamdeck_app.actions.url.webbrowser.open")
+    mock_open = mocker.patch("scriptdeck.actions.url.webbrowser.open")
     action = OpenURLAction("https://example.com")
     action.execute()
     mock_open.assert_called_once_with("https://example.com")

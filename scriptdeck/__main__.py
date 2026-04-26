@@ -11,22 +11,22 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
 
-from streamdeck_app.core import DeviceAdapter
-from streamdeck_app.core.store import ProfileStore
-from streamdeck_app.gui.controller import DeviceController
-from streamdeck_app.gui.main_window import MainWindow
+from scriptdeck.core import DeviceAdapter
+from scriptdeck.core.store import ProfileStore
+from scriptdeck.gui.controller import DeviceController
+from scriptdeck.gui.main_window import MainWindow
 
 # Sibling features — may not exist in this worktree.
 with contextlib.suppress(ImportError):
-    import streamdeck_app.actions  # noqa: F401
+    import scriptdeck.actions  # noqa: F401
 
 try:
-    from streamdeck_app.devices import discover_devices
+    from scriptdeck.devices import discover_devices
 except ImportError:
     discover_devices = None  # type: ignore[misc,assignment]
 
 try:
-    from streamdeck_app.devtools.virtual_device import VirtualStreamDeck
+    from scriptdeck.devtools.virtual_device import VirtualStreamDeck
 except ImportError:
     VirtualStreamDeck = None  # type: ignore[misc,assignment]
 
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Stream Deck App")
+    app.setApplicationName("ScriptDeck")
 
     store = ProfileStore(
         path=ProfileStore(path=Path(args.profile_path)).path

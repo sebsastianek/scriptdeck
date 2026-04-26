@@ -7,12 +7,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from streamdeck_app.actions.applescript import AppleScriptAction
-from streamdeck_app.core.action import ActionExecutionError, action_from_dict
+from scriptdeck.actions.applescript import AppleScriptAction
+from scriptdeck.core.action import ActionExecutionError, action_from_dict
 
 
 def test_execute_happy_path(mocker: Any) -> None:
-    mock_run = mocker.patch("streamdeck_app.actions.applescript.subprocess.run")
+    mock_run = mocker.patch("scriptdeck.actions.applescript.subprocess.run")
     mock_run.return_value = MagicMock(returncode=0, stderr="")
 
     action = AppleScriptAction('display dialog "Hello"')
@@ -27,7 +27,7 @@ def test_execute_happy_path(mocker: Any) -> None:
 
 
 def test_execute_non_zero_exit_raises(mocker: Any) -> None:
-    mock_run = mocker.patch("streamdeck_app.actions.applescript.subprocess.run")
+    mock_run = mocker.patch("scriptdeck.actions.applescript.subprocess.run")
     mock_run.return_value = MagicMock(returncode=1, stderr="syntax error")
 
     action = AppleScriptAction("bad script")

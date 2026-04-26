@@ -18,20 +18,20 @@ venv: ## Create .venv if missing
 install: ## pip install -e '.[dev]' (assumes activated venv)
 	pip install -e '.[dev]'
 
-run: ## Run streamdeck_app with auto-discovered device
-	python -m streamdeck_app
+run: ## Run scriptdeck with auto-discovered device
+	python -m scriptdeck
 
-run-virtual: ## Run streamdeck_app with the on-screen virtual device
-	python -m streamdeck_app --virtual
+run-virtual: ## Run scriptdeck with the on-screen virtual device
+	python -m scriptdeck --virtual
 
 test: ## Run pytest
 	pytest
 
 lint: ## Run ruff check
-	ruff check streamdeck_app tests
+	ruff check scriptdeck tests
 
 typecheck: ## Run mypy
-	mypy streamdeck_app
+	mypy scriptdeck
 
 app: ## Build alias .app with py2app (fast iteration)
 	python setup_py2app.py py2app -A

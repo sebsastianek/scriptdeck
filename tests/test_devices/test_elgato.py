@@ -10,9 +10,9 @@ from typing import Any
 
 from pytest_mock import MockerFixture
 
-from streamdeck_app.core.device import DeviceLayout, KeyEvent
-from streamdeck_app.devices.discovery import discover_devices
-from streamdeck_app.devices.elgato import ElgatoStreamDeckAdapter
+from scriptdeck.core.device import DeviceLayout, KeyEvent
+from scriptdeck.devices.discovery import discover_devices
+from scriptdeck.devices.elgato import ElgatoStreamDeckAdapter
 
 
 def _make_mock_deck(mocker: MockerFixture) -> Any:
@@ -103,7 +103,7 @@ class TestElgatoStreamDeckAdapter:
     def test_set_key_image_forwards_png(self, mocker: MockerFixture) -> None:
         deck = _make_mock_deck(mocker)
         mocker.patch(
-            "streamdeck_app.devices.elgato._PILHelper.to_native_key_format",
+            "scriptdeck.devices.elgato._PILHelper.to_native_key_format",
             return_value=b"native",
         )
         mock_image = mocker.Mock()
@@ -177,7 +177,7 @@ class TestDiscoverDevices:
         self, mocker: MockerFixture
     ) -> None:
         mocker.patch(
-            "streamdeck_app.devices.discovery._STREAMDECK_AVAILABLE", False
+            "scriptdeck.devices.discovery._STREAMDECK_AVAILABLE", False
         )
         assert discover_devices() == []
 
@@ -186,7 +186,7 @@ class TestDiscoverDevices:
         mock_manager = mocker.Mock()
         mock_manager.enumerate.return_value = [mock_deck]
         mocker.patch(
-            "streamdeck_app.devices.discovery._dm_module.DeviceManager",
+            "scriptdeck.devices.discovery._dm_module.DeviceManager",
             return_value=mock_manager,
         )
         adapters = discover_devices()
@@ -198,7 +198,7 @@ class TestDiscoverDevices:
         self, mocker: MockerFixture
     ) -> None:
         mocker.patch(
-            "streamdeck_app.devices.discovery._dm_module.DeviceManager",
+            "scriptdeck.devices.discovery._dm_module.DeviceManager",
             side_effect=RuntimeError("hidapi missing"),
         )
         assert discover_devices() == []

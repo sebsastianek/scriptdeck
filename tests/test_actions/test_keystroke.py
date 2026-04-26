@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from streamdeck_app.actions.keystroke import KeystrokeAction
-from streamdeck_app.core.action import ActionExecutionError, action_from_dict
+from scriptdeck.actions.keystroke import KeystrokeAction
+from scriptdeck.core.action import ActionExecutionError, action_from_dict
 
 
 def test_execute_happy_path(mocker: Any) -> None:

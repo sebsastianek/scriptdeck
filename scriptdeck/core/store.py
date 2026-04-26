@@ -1,6 +1,6 @@
 """ProfileStore: load/save profiles as JSON on disk.
 
-Default location: `~/Library/Application Support/streamdeck-app/profiles.json` on macOS.
+Default location: `~/Library/Application Support/scriptdeck/profiles.json` on macOS.
 """
 
 from __future__ import annotations
@@ -11,17 +11,17 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-from streamdeck_app.core.device import DeviceLayout
-from streamdeck_app.core.models import Key, Page, Profile
+from scriptdeck.core.device import DeviceLayout
+from scriptdeck.core.models import Key, Page, Profile
 
 
 def default_profiles_path() -> Path:
     """Conventional location on macOS; falls back to XDG-ish dir elsewhere."""
     if os.name == "posix" and Path("~/Library").expanduser().exists():
-        base = Path("~/Library/Application Support/streamdeck-app").expanduser()
+        base = Path("~/Library/Application Support/scriptdeck").expanduser()
     else:
         xdg = os.environ.get("XDG_CONFIG_HOME") or "~/.config"
-        base = Path(xdg).expanduser() / "streamdeck-app"
+        base = Path(xdg).expanduser() / "scriptdeck"
     return base / "profiles.json"
 
 

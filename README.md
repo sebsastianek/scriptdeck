@@ -1,4 +1,4 @@
-# streamdeck-app
+# scriptdeck
 
 A macOS desktop app for controlling Stream Deck-like devices.
 
@@ -9,7 +9,7 @@ A macOS desktop app for controlling Stream Deck-like devices.
 ## Architecture
 
 ```
-streamdeck_app/
+scriptdeck/
   core/         interfaces, types, registry, profile store  ← stable contract
   devices/      concrete DeviceAdapter implementations
   actions/      concrete Action implementations
@@ -25,8 +25,8 @@ Everything outside `core/` programs against the ABCs in `core/`. The GUI never i
 python -m venv .venv && source .venv/bin/activate
 pip install -e '.[dev]'
 pytest
-python -m streamdeck_app                # run with auto-discovered device
-python -m streamdeck_app --virtual      # run with the on-screen virtual device
+python -m scriptdeck                # run with auto-discovered device
+python -m scriptdeck --virtual      # run with the on-screen virtual device
 ```
 
 ## Packaging
@@ -37,17 +37,17 @@ This project uses a `Makefile` for day-to-day development and `py2app` to produc
 
 ```bash
 make install        # pip install -e '.[dev]'
-make run            # python -m streamdeck_app
-make run-virtual    # python -m streamdeck_app --virtual
+make run            # python -m scriptdeck
+make run-virtual    # python -m scriptdeck --virtual
 make test           # pytest
-make lint           # ruff check streamdeck_app tests
-make typecheck      # mypy streamdeck_app
+make lint           # ruff check scriptdeck tests
+make typecheck      # mypy scriptdeck
 ```
 
 ### Building the macOS app
 
 ```bash
-make dist           # full standalone .app under dist/Stream Deck App.app
+make dist           # full standalone .app under dist/ScriptDeck.app
 make app            # alias build (fast iteration, not standalone)
 ```
 

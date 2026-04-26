@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from streamdeck_app.core.action import Action, ActionExecutionError, register_action
+from scriptdeck.core.action import Action, ActionExecutionError, register_action
 
 # Mapping of common key names to pynput Key attribute names.
 _KEY_NAME_MAP: dict[str, str] = {

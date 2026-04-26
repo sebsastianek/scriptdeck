@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from streamdeck_app.actions.delay import DelayAction
-from streamdeck_app.core.action import action_from_dict
+from scriptdeck.actions.delay import DelayAction
+from scriptdeck.core.action import action_from_dict
 
 
 def test_execute_happy_path(mocker: Any) -> None:
-    mock_sleep = mocker.patch("streamdeck_app.actions.delay.time.sleep")
+    mock_sleep = mocker.patch("scriptdeck.actions.delay.time.sleep")
     action = DelayAction(1.5)
     action.execute()
     mock_sleep.assert_called_once_with(1.5)

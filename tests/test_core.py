@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from streamdeck_app.core import (
+from scriptdeck.core import (
     Action,
     DeviceLayout,
     Key,

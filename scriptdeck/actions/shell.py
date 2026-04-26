@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
-from streamdeck_app.core.action import Action, ActionExecutionError, register_action
+from scriptdeck.core.action import Action, ActionExecutionError, register_action
 
 
 @register_action

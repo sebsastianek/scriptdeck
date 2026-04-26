@@ -6,10 +6,10 @@ import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from streamdeck_app.core import ActionExecutionError, DeviceAdapter, KeyEvent, Profile
-from streamdeck_app.core.models import Key
-from streamdeck_app.core.store import ProfileStore
-from streamdeck_app.gui.image_render import render_key_image
+from scriptdeck.core import ActionExecutionError, DeviceAdapter, KeyEvent, Profile
+from scriptdeck.core.models import Key
+from scriptdeck.core.store import ProfileStore
+from scriptdeck.gui.image_render import render_key_image
 
 logger = logging.getLogger(__name__)
 

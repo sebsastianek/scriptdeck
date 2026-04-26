@@ -7,20 +7,20 @@ from typing import Any
 
 import pytest
 
-from streamdeck_app.core import (
+from scriptdeck.core import (
     Action,
     ActionExecutionError,
     DeviceLayout,
     KeyEvent,
     Profile,
 )
-from streamdeck_app.core.models import Key, Page
-from streamdeck_app.core.store import ProfileStore
-from streamdeck_app.gui.controller import DeviceController
+from scriptdeck.core.models import Key, Page
+from scriptdeck.core.store import ProfileStore
+from scriptdeck.gui.controller import DeviceController
 
 # If the sibling devices module is absent, skip controller hardware tests.
-pytest.importorskip("streamdeck_app.devices", reason="devices module not available")
-from streamdeck_app.devices import MemoryDevice  # type: ignore[import-not-found]
+pytest.importorskip("scriptdeck.devices", reason="devices module not available")
+from scriptdeck.devices import MemoryDevice  # type: ignore[import-not-found]
 
 
 class _FakeAction(Action):

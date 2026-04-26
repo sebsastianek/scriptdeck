@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from streamdeck_app.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
+from scriptdeck.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
 
 
 class MemoryDevice(DeviceAdapter):

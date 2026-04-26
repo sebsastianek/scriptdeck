@@ -9,8 +9,8 @@ import pytest
 
 from PyQt6.QtCore import Qt
 
-from streamdeck_app.core.device import DeviceLayout, KeyEvent
-from streamdeck_app.devtools import VirtualStreamDeck
+from scriptdeck.core.device import DeviceLayout, KeyEvent
+from scriptdeck.devtools import VirtualStreamDeck
 
 pytest.importorskip("pytestqt")
 

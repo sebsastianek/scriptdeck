@@ -12,5 +12,5 @@ else
     PYTHON="${PROJECT_ROOT}/.venv/bin/python"
 fi
 
-echo "==> Starting streamdeck-app in virtual device mode"
-exec "${PYTHON}" -m streamdeck_app --virtual
+echo "==> Starting scriptdeck in virtual device mode"
+exec "${PYTHON}" -m scriptdeck --virtual

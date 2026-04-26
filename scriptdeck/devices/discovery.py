@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from streamdeck_app.core.device import DeviceAdapter
-from streamdeck_app.devices.elgato import ElgatoStreamDeckAdapter
+from scriptdeck.core.device import DeviceAdapter
+from scriptdeck.devices.elgato import ElgatoStreamDeckAdapter
 
 try:
     import StreamDeck.DeviceManager as _dm_module

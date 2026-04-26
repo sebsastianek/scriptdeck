@@ -6,8 +6,8 @@ import sys
 
 from PyQt6.QtWidgets import QApplication
 
-from streamdeck_app.devtools.virtual_device import VirtualStreamDeck
-from streamdeck_app.core.device import KeyEvent
+from scriptdeck.devtools.virtual_device import VirtualStreamDeck
+from scriptdeck.core.device import KeyEvent
 
 
 def main() -> int:

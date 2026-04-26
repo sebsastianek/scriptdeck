@@ -11,7 +11,7 @@ from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import QGridLayout, QPushButton, QWidget
 from PyQt6.sip import wrappertype
 
-from streamdeck_app.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
+from scriptdeck.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
 
 if TYPE_CHECKING:
     from PyQt6.QtWidgets import QWidget

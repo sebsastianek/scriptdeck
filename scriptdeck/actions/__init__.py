@@ -8,13 +8,13 @@ from __future__ import annotations
 from typing import Any
 
 # Side-effect imports: register all built-in actions.
-from streamdeck_app.actions.applescript import AppleScriptAction
-from streamdeck_app.actions.delay import DelayAction
-from streamdeck_app.actions.keystroke import KeystrokeAction
-from streamdeck_app.actions.multi import MultiAction
-from streamdeck_app.actions.noop import NoOpAction
-from streamdeck_app.actions.shell import ShellCommandAction
-from streamdeck_app.actions.url import OpenURLAction
+from scriptdeck.actions.applescript import AppleScriptAction
+from scriptdeck.actions.delay import DelayAction
+from scriptdeck.actions.keystroke import KeystrokeAction
+from scriptdeck.actions.multi import MultiAction
+from scriptdeck.actions.noop import NoOpAction
+from scriptdeck.actions.shell import ShellCommandAction
+from scriptdeck.actions.url import OpenURLAction
 
 BUILTIN_ACTION_TYPES: tuple[str, ...] = (
     "shell",

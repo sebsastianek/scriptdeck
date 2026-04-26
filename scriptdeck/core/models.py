@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from streamdeck_app.core.action import Action, action_from_dict
+from scriptdeck.core.action import Action, action_from_dict
 
 
 @dataclass

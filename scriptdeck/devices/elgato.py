@@ -6,7 +6,7 @@ import contextlib
 import io
 from typing import TYPE_CHECKING, cast
 
-from streamdeck_app.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
+from scriptdeck.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
 
 try:
     import StreamDeck.ImageHelpers.PILHelper as _PILHelper

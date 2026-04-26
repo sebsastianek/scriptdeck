@@ -30,18 +30,18 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from streamdeck_app.core import Profile, action_from_dict, list_action_types
-from streamdeck_app.core.models import Key, Page
-from streamdeck_app.core.store import ProfileStore
-from streamdeck_app.gui.action_form import build_action_form
-from streamdeck_app.gui.controller import DeviceController
-from streamdeck_app.gui.image_render import render_key_image
+from scriptdeck.core import Profile, action_from_dict, list_action_types
+from scriptdeck.core.models import Key, Page
+from scriptdeck.core.store import ProfileStore
+from scriptdeck.gui.action_form import build_action_form
+from scriptdeck.gui.controller import DeviceController
+from scriptdeck.gui.image_render import render_key_image
 
 logger = logging.getLogger(__name__)
 
 # Robust import of sibling features that may not exist in this worktree.
 try:
-    from streamdeck_app.actions import describe_actions as _describe_actions
+    from scriptdeck.actions import describe_actions as _describe_actions
 except ImportError:
 
     def _describe_actions() -> list[dict[str, Any]]:  # type: ignore[misc]
@@ -49,27 +49,94 @@ except ImportError:
 
 
 try:
-    from streamdeck_app.devices import discover_devices
+    from scriptdeck.devices import discover_devices
 except ImportError:
     discover_devices = None  # type: ignore[misc,assignment]
 
 try:
-    from streamdeck_app.devtools.virtual_device import VirtualStreamDeck
+    from scriptdeck.devtools.virtual_device import VirtualStreamDeck
 except ImportError:
     VirtualStreamDeck = None  # type: ignore[misc,assignment]
 
 
+_TEXTAREA_HINTS = ("script", "command", "code", "body")
+
+
+def _widget_for(python_type: str, field_name: str) -> str:
+    """Map an action's declared param type to an action_form widget kind."""
+    if python_type == "bool":
+        return "checkbox"
+    if python_type == "int":
+        return "spinbox"
+    if python_type == "str" and any(h in field_name.lower() for h in _TEXTAREA_HINTS):
+        return "textedit"
+    return "lineedit"  # str / float / list / unknown
+
+
+def _normalize_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """Convert an actions-worker meta entry to the shape main_window/action_form expects.
+
+    Source shape: {type_name, display_name, param_schema: {name: {type, default}}}.
+    Target shape: {type, label, fields: [{name, label, widget, default, _python_type}]}.
+    """
+    type_name = entry.get("type_name") or entry.get("type", "")
+    display = entry.get("display_name") or entry.get("label") or type_name
+    fields: list[dict[str, Any]] = []
+    schema = entry.get("param_schema")
+    if isinstance(schema, dict):
+        for name, spec in schema.items():
+            ptype = str(spec.get("type", "str"))
+            default = spec.get("default")
+            if default is None:
+                default = "" if ptype in {"str", "float"} else (0 if ptype == "int" else False)
+            fields.append(
+                {
+                    "name": name,
+                    "label": name.replace("_", " ").title(),
+                    "widget": _widget_for(ptype, name),
+                    "default": default,
+                    "_python_type": ptype,
+                }
+            )
+    elif isinstance(entry.get("fields"), list):
+        fields = list(entry["fields"])
+    return {"type": type_name, "label": display, "fields": fields}
+
+
 def _action_meta() -> list[dict[str, Any]]:
-    """Return action metadata, falling back to introspecting the registry."""
-    meta = _describe_actions()
-    if meta:
-        return meta
+    """Return normalized action metadata for the GUI."""
+    raw = _describe_actions()
+    if raw:
+        return [_normalize_entry(m) for m in raw]
     # Minimal fallback so the combo box is never totally empty when actions
     # have been registered but describe_actions() is missing.
     return [
         {"type": t, "label": t.replace("_", " ").title(), "fields": []}
         for t in list_action_types()
     ]
+
+
+def _coerce_param(value: Any, python_type: str) -> Any:
+    """Coerce a form-supplied value to the field's declared python type."""
+    if python_type == "int":
+        return int(value) if not isinstance(value, bool) else int(value)
+    if python_type == "float":
+        return float(value) if value != "" else 0.0
+    if python_type == "bool":
+        return bool(value)
+    if python_type == "list":
+        if isinstance(value, list):
+            return value
+        text = str(value).strip()
+        if not text:
+            return []
+        import json as _json
+        try:
+            parsed = _json.loads(text)
+        except _json.JSONDecodeError:
+            return []
+        return parsed if isinstance(parsed, list) else []
+    return value  # str / unknown
 
 
 def _action_type_label(action_type: str) -> str:
@@ -97,7 +164,7 @@ class MainWindow(QMainWindow):
         active_profile_idx: int,
     ) -> None:
         super().__init__()
-        self.setWindowTitle("Stream Deck App")
+        self.setWindowTitle("ScriptDeck")
         self.resize(1200, 700)
 
         self._controller = controller
@@ -537,7 +604,13 @@ class MainWindow(QMainWindow):
         action = None
         if action_type and self._edit_form_getter is not None:
             params = self._edit_form_getter()
-            action_dict: dict[str, Any] = {"type": action_type, **params}
+            type_meta = _meta_for_type(action_type)
+            type_by_name = {
+                str(f["name"]): str(f.get("_python_type", "str"))
+                for f in type_meta.get("fields", [])
+            }
+            coerced = {k: _coerce_param(v, type_by_name.get(k, "str")) for k, v in params.items()}
+            action_dict: dict[str, Any] = {"type": action_type, **coerced}
             try:
                 action = action_from_dict(action_dict)
             except Exception as exc:  # noqa: BLE001

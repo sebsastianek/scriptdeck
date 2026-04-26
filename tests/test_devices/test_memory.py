@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from streamdeck_app.core.device import DeviceLayout, KeyEvent
-from streamdeck_app.devices.memory import MemoryDevice
+from scriptdeck.core.device import DeviceLayout, KeyEvent
+from scriptdeck.devices.memory import MemoryDevice
 
 
 class TestMemoryDevice:

@@ -1,10 +1,10 @@
 # Architecture
 
-This document describes the core contract and extension points of `streamdeck-app`.
+This document describes the core contract and extension points of `scriptdeck`.
 
 ## Core Contract
 
-Everything outside `streamdeck_app/core/` programs against the ABCs and types defined in `streamdeck_app.core`. The GUI never imports a concrete device or action class — it discovers them through registries.
+Everything outside `scriptdeck/core/` programs against the ABCs and types defined in `scriptdeck.core`. The GUI never imports a concrete device or action class — it discovers them through registries.
 
 ### Key classes and their locations
 
@@ -20,7 +20,7 @@ Everything outside `streamdeck_app/core/` programs against the ABCs and types de
 | `Profile` | `core/models.py` | A named collection of pages with one active page. |
 | `ProfileStore` | `core/store.py` | JSON-backed load/save for profiles. |
 
-The public API is re-exported from `streamdeck_app.core` for convenience.
+The public API is re-exported from `scriptdeck.core` for convenience.
 
 ### `DeviceAdapter`
 
@@ -48,21 +48,21 @@ Register the class with the `@register_action` decorator. The registry is used b
 
 ## Adding a New Device
 
-1. Create a module under `streamdeck_app/devices/` (e.g. `my_device.py`).
+1. Create a module under `scriptdeck/devices/` (e.g. `my_device.py`).
 2. Implement `DeviceAdapter`.
 3. Provide a factory / discovery function that returns an instance (or `None` if no hardware is present).
 4. The GUI layer calls discovery functions and lets the user pick the active device.
 
 ## Adding a New Action
 
-1. Create a module under `streamdeck_app/actions/` (e.g. `my_action.py`).
+1. Create a module under `scriptdeck/actions/` (e.g. `my_action.py`).
 2. Subclass `Action`, set `type_name`, implement `execute()`, `_params()`, and `from_params()`.
 3. Decorate the class with `@register_action`.
 4. On startup, import the module so the decorator runs and the action is added to the registry. The GUI can then list it via `list_action_types()` and instantiate it via `action_from_dict()`.
 
 ## How the GUI Wires Devices and Actions
 
-The GUI layer (planned/implemented in `streamdeck_app/gui/`):
+The GUI layer (planned/implemented in `scriptdeck/gui/`):
 
 1. **Discovers devices** by calling device-discovery functions. It only sees `DeviceAdapter` instances, never concrete classes.
 2. **Connects to the chosen device** and registers a key-event callback. Callbacks that mutate GUI state are queued back to the Qt main thread.

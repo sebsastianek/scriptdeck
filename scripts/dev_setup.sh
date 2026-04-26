@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 VENV_DIR="${PROJECT_ROOT}/.venv"
 
-echo "==> streamdeck-app dev setup"
+echo "==> scriptdeck dev setup"
 
 if [[ ! -d "${VENV_DIR}" ]]; then
     echo "--> Creating virtual environment in ${VENV_DIR} ..."

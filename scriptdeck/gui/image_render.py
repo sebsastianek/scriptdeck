@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from streamdeck_app.core.device import DeviceLayout
+from scriptdeck.core.device import DeviceLayout
 
 logger = logging.getLogger(__name__)
 

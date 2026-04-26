@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from streamdeck_app.actions.noop import NoOpAction
-from streamdeck_app.core.action import action_from_dict
+from scriptdeck.actions.noop import NoOpAction
+from scriptdeck.core.action import action_from_dict
 
 
 def test_execute_does_nothing() -> None:

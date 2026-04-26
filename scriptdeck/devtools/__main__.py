@@ -1,10 +1,10 @@
-"""Allow ``python -m streamdeck_app.devtools``."""
+"""Allow ``python -m scriptdeck.devtools``."""
 
 from __future__ import annotations
 
 import sys
 
-from streamdeck_app.devtools.cli import main
+from scriptdeck.devtools.cli import main
 
 if __name__ == "__main__":
     sys.exit(main())

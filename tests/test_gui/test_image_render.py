@@ -7,8 +7,8 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from streamdeck_app.core.device import DeviceLayout
-from streamdeck_app.gui.image_render import render_key_image
+from scriptdeck.core.device import DeviceLayout
+from scriptdeck.gui.image_render import render_key_image
 
 
 @pytest.mark.parametrize("size", [(72, 72), (128, 128)])

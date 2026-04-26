@@ -1,4 +1,4 @@
-"""PyQt6 GUI package for streamdeck-app."""
+"""PyQt6 GUI package for scriptdeck."""
 
 from __future__ import annotations
 
