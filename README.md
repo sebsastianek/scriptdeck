@@ -2,6 +2,8 @@
 
 A macOS desktop app that maps each key on a programmable input surface to a script or a profile switch.
 
+![ScriptDeck main window](docs/screenshot.png)
+
 - **Bring-your-own device adapter.** `scriptdeck` ships **no** hardware drivers — only the abstract `DeviceAdapter` plus an on-screen virtual device for development. To drive real hardware you write a small adapter class and load it at startup via `--device <module>:<ClassName>` or `--device /path/to/file.py:<ClassName>`. Third-party device libraries are *your* dependency — `scriptdeck` itself stays minimal. See [docs/writing-adapters.md](docs/writing-adapters.md) for the full guide.
 - **Two action types.** Each key either runs a script from `~/Library/Application Support/scriptdeck/scripts/` (the shebang line decides the interpreter) or switches to another profile. Add new types by subclassing `Action` and registering with `@register_action`.
 - **JSON profiles.** Persistent profiles (pages of keys + per-key image/label/action) loaded/saved by `ProfileStore`.
