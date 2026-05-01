@@ -5,16 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "scriptdeck"
 version = "0.1.0"
-description = "Desktop app to control Stream Deck-like devices on macOS, with a pluggable device-adapter and per-key programmable actions."
+description = "Desktop app for programmable key surfaces on macOS, with a pluggable device-adapter and per-key actions."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 authors = [{ name = "sebsastianek" }]
 dependencies = [
     "PyQt6>=6.6",
-    "streamdeck>=0.9.5",
     "Pillow>=10.0",
-    "hidapi>=0.14",
 ]
 
 [project.optional-dependencies]

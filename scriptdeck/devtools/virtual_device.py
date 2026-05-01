@@ -1,7 +1,8 @@
-"""Software-only Stream Deck for hardware-free development and demos."""
+"""On-screen software device for hardware-free development and demos."""
 
 from __future__ import annotations
 
+import io
 import uuid
 from abc import ABCMeta
 from typing import TYPE_CHECKING
@@ -14,6 +15,7 @@ from PyQt6.sip import wrappertype
 from scriptdeck.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
 
 if TYPE_CHECKING:
+    from PIL.Image import Image as PILImage
     from PyQt6.QtWidgets import QWidget
 
 
@@ -21,12 +23,13 @@ class _CombinedMeta(wrappertype, ABCMeta):  # type: ignore[misc]
     """Metaclass that merges Qt's sip wrappertype with Python's ABCMeta."""
 
 
-# Standard 15-key Stream Deck layout used by the original Elgato Stream Deck.
+# Default layout for the on-screen virtual device: 3 rows × 5 columns.
+# Override by passing a custom DeviceLayout to ``VirtualDevice(layout=...)``.
 DEFAULT_LAYOUT = DeviceLayout(rows=3, cols=5, key_image_size=(72, 72))
 
 
 class _KeyButton(QPushButton):
-    """A single key in the virtual deck with press/release tracking."""
+    """A single key in the virtual device with press/release tracking."""
 
     def __init__(self, key_index: int, size_px: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -35,37 +38,36 @@ class _KeyButton(QPushButton):
         self.setCheckable(False)
 
     def mousePressEvent(self, event: object) -> None:  # noqa: N802
-        if isinstance(event, object):
-            deck = self._find_deck()
-            if deck is not None:
-                deck._on_button_pressed(self._key_index)  # noqa: SLF001
+        deck = self._find_deck()
+        if deck is not None:
+            deck._on_button_pressed(self._key_index)  # noqa: SLF001
         super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event: object) -> None:  # noqa: N802
-        if isinstance(event, object):
-            deck = self._find_deck()
-            if deck is not None:
-                deck._on_button_released(self._key_index)  # noqa: SLF001
+        deck = self._find_deck()
+        if deck is not None:
+            deck._on_button_released(self._key_index)  # noqa: SLF001
         super().mouseReleaseEvent(event)
 
-    def _find_deck(self) -> VirtualStreamDeck | None:
+    def _find_deck(self) -> VirtualDevice | None:
         parent = self.parentWidget()
-        while parent is not None and not isinstance(parent, VirtualStreamDeck):
+        while parent is not None and not isinstance(parent, VirtualDevice):
             parent = parent.parentWidget()
-        return parent if isinstance(parent, VirtualStreamDeck) else None
+        return parent if isinstance(parent, VirtualDevice) else None
 
 
-class VirtualStreamDeck(QWidget, DeviceAdapter, metaclass=_CombinedMeta):
+class VirtualDevice(QWidget, DeviceAdapter, metaclass=_CombinedMeta):
     """A PyQt6 widget that implements :class:`DeviceAdapter`.
 
-    This allows the rest of the application to be developed and demonstrated
-    without physical Stream Deck hardware.
+    A software-only "on-screen device" for developing and demonstrating
+    scriptdeck without any physical hardware. It is purely a dev affordance —
+    not coupled to any specific vendor.
 
     .. note::
         Instantiating this class requires an existing QApplication in the
         current process. Tests that create a ``QApplication`` first (e.g. via
         ``pytest-qt``) are safe; otherwise create one with
-        ``QApplication([])`` before constructing a ``VirtualStreamDeck``.
+        ``QApplication([])`` before constructing a ``VirtualDevice``.
     """
 
     def __init__(
@@ -84,7 +86,7 @@ class VirtualStreamDeck(QWidget, DeviceAdapter, metaclass=_CombinedMeta):
 
     @property
     def name(self) -> str:
-        return "Virtual Stream Deck"
+        return "Virtual Device"
 
     @property
     def serial(self) -> str:
@@ -110,18 +112,19 @@ class VirtualStreamDeck(QWidget, DeviceAdapter, metaclass=_CombinedMeta):
         """Hide the virtual device window."""
         self.hide()
 
-    def set_key_image(self, key_index: int, png_bytes: bytes | None) -> None:
-        """Render ``png_bytes`` onto the key at ``key_index``, or clear it."""
+    def set_key_image(self, key_index: int, image: PILImage | None) -> None:
+        """Render ``image`` (a PIL ``Image``) onto the key at ``key_index``, or clear it."""
         if not (0 <= key_index < len(self._buttons)):
             return
         button = self._buttons[key_index]
-        if png_bytes is None:
+        if image is None:
             button.setIcon(QIcon())
             return
+        buf = io.BytesIO()
+        image.save(buf, format="PNG")
         pixmap = QPixmap()
-        pixmap.loadFromData(png_bytes)
+        pixmap.loadFromData(buf.getvalue())
         if not pixmap.isNull():
-            # Scale to the button size while keeping aspect ratio
             size = self.layout.key_image_size
             scaled = pixmap.scaled(
                 size[0],

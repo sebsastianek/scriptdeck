@@ -1,28 +1,22 @@
-"""Tests for the software-only VirtualStreamDeck."""
+"""Tests for the software-only VirtualDevice."""
 
 from __future__ import annotations
 
-import io
 from typing import Any
 
 import pytest
-
+from PIL import Image
 from PyQt6.QtCore import Qt
 
 from scriptdeck.core.device import DeviceLayout, KeyEvent
-from scriptdeck.devtools import VirtualStreamDeck
+from scriptdeck.devtools import VirtualDevice
 
 pytest.importorskip("pytestqt")
 
 
-def _make_png_bytes(size: int = 72) -> bytes:
-    """Return a minimal valid PNG byte stream for testing."""
-    from PIL import Image
-
-    img = Image.new("RGBA", (size, size), (255, 0, 0, 255))
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
+def _make_image(size: int = 72) -> Image.Image:
+    """Return a small solid-color PIL image for testing."""
+    return Image.new("RGB", (size, size), (255, 0, 0))
 
 
 class _EventCollector:
@@ -33,11 +27,11 @@ class _EventCollector:
         self.events.append(event)
 
 
-def test_layout_defaults_to_standard_stream_deck() -> None:
+def test_layout_defaults() -> None:
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
-    deck = VirtualStreamDeck()
+    deck = VirtualDevice()
     assert deck.layout.rows == 3
     assert deck.layout.cols == 5
     assert deck.layout.key_image_size == (72, 72)
@@ -49,17 +43,16 @@ def test_layout_can_be_overridden() -> None:
 
     app = QApplication.instance() or QApplication([])
     custom = DeviceLayout(rows=2, cols=3, key_image_size=(64, 64))
-    deck = VirtualStreamDeck(layout=custom)
+    deck = VirtualDevice(layout=custom)
     assert deck.layout == custom
 
 
-def test_set_key_image_displays_bytes(qtbot: Any) -> None:
-    deck = VirtualStreamDeck()
+def test_set_key_image_displays_pil(qtbot: Any) -> None:
+    deck = VirtualDevice()
     qtbot.addWidget(deck)
     deck.connect()
 
-    png = _make_png_bytes()
-    deck.set_key_image(0, png)
+    deck.set_key_image(0, _make_image())
 
     btn = deck._buttons[0]
     icon = btn.icon()
@@ -70,18 +63,18 @@ def test_set_key_image_displays_bytes(qtbot: Any) -> None:
 
 
 def test_set_key_image_none_clears_icon(qtbot: Any) -> None:
-    deck = VirtualStreamDeck()
+    deck = VirtualDevice()
     qtbot.addWidget(deck)
     deck.connect()
 
-    deck.set_key_image(0, _make_png_bytes())
+    deck.set_key_image(0, _make_image())
     deck.set_key_image(0, None)
 
     assert deck._buttons[0].icon().isNull()
 
 
 def test_button_press_and_release_fire_events(qtbot: Any) -> None:
-    deck = VirtualStreamDeck()
+    deck = VirtualDevice()
     qtbot.addWidget(deck)
     deck.connect()
 
@@ -98,7 +91,7 @@ def test_button_press_and_release_fire_events(qtbot: Any) -> None:
 
 
 def test_disconnect_hides_window(qtbot: Any) -> None:
-    deck = VirtualStreamDeck()
+    deck = VirtualDevice()
     qtbot.addWidget(deck)
     deck.connect()
     assert deck.is_connected
@@ -108,7 +101,7 @@ def test_disconnect_hides_window(qtbot: Any) -> None:
 
 
 def test_set_brightness_changes_opacity(qtbot: Any) -> None:
-    deck = VirtualStreamDeck()
+    deck = VirtualDevice()
     qtbot.addWidget(deck)
     deck.connect()
 

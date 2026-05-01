@@ -1,4 +1,8 @@
-"""Render key images using PIL."""
+"""Render key images using Pillow.
+
+Returns a ``PIL.Image.Image`` sized to ``layout.key_image_size`` in RGB mode.
+Adapters re-encode (PNG, JPEG, raw RGB, RGB565, …) as their wire format requires.
+"""
 
 from __future__ import annotations
 
@@ -17,17 +21,17 @@ def render_key_image(
     layout: DeviceLayout,
     label: str,
     image_path: Path | None,
-) -> bytes:
-    """Return PNG bytes for a single key.
+) -> Image.Image:
+    """Return an RGB ``Image`` for a single key.
 
     If *image_path* points to an existing image it is composited behind the
-    label.  The label is drawn at the bottom of the image in a small font.
+    label. The label is drawn at the bottom of the image in a small font
+    over a translucent dark bar for legibility.
     """
     size = layout.key_image_size
     img = Image.new("RGB", size, color=(30, 30, 30))
     draw = ImageDraw.Draw(img)
 
-    # Try to load a background image
     if image_path is not None:
         try:
             bg = Image.open(image_path).convert("RGB")
@@ -36,7 +40,6 @@ def render_key_image(
         except Exception as exc:  # noqa: BLE001
             logger.debug("Failed to load key image %s: %s", image_path, exc)
 
-    # Draw label near the bottom with a dark translucent bar for readability
     if label:
         try:
             font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 14)
@@ -49,7 +52,6 @@ def render_key_image(
         x = (size[0] - text_w) // 2
         y = size[1] - text_h - 4
 
-        # Small translucent bar
         bar_margin = 2
         draw.rectangle(
             [
@@ -62,6 +64,11 @@ def render_key_image(
         )
         draw.text((x, y), label, fill=(255, 255, 255), font=font)
 
+    return img
+
+
+def image_to_png_bytes(img: Image.Image) -> bytes:
+    """Convenience: encode a PIL image to PNG bytes (used by the GUI preview)."""
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()

@@ -39,19 +39,24 @@ Implementers must provide:
 
 Concrete actions subclass `Action` and:
 
-1. Set `type_name: ClassVar[str]` to a unique identifier (e.g. `"shell"`, `"url"`).
-2. Implement `execute()` — called when the bound key is pressed.
+1. Set `type_name: ClassVar[str]` to a unique identifier (e.g. `"run_script"`, `"switch_profile"`).
+2. Implement `execute(ctx: ActionContext | None = None)` — called when the bound key is pressed. `ctx` exposes runtime affordances such as `ctx.switch_profile(name)`.
 3. Implement `_params()` — return a JSON-serializable dict of constructor arguments.
 4. Implement `from_params(params)` — reconstruct from that dict.
 
 Register the class with the `@register_action` decorator. The registry is used by `action_from_dict()` and `list_action_types()`.
 
-## Adding a New Device
+## Adding a Device
 
-1. Create a module under `scriptdeck/devices/` (e.g. `my_device.py`).
-2. Implement `DeviceAdapter`.
-3. Provide a factory / discovery function that returns an instance (or `None` if no hardware is present).
-4. The GUI layer calls discovery functions and lets the user pick the active device.
+`scriptdeck` ships with no hardware adapter — only the abstract `DeviceAdapter` and an in-process `MemoryDevice` used for tests. To drive your own hardware, implement `DeviceAdapter` and load it at startup via the `--device` CLI flag.
+
+1. Create a module or single `.py` file with a class that subclasses `scriptdeck.core.DeviceAdapter` and implements all of its abstract methods (see the table above). The constructor must take no required arguments.
+2. Install whatever third-party libraries your adapter needs into the same environment. They are not part of `scriptdeck`'s own dependencies.
+3. Run with `scriptdeck --device <module>:<ClassName>` (importable module on `PYTHONPATH`) or `scriptdeck --device /path/to/file.py:<ClassName>` (single-file adapter).
+
+`scriptdeck.devices.load_adapter(spec)` is the underlying loader and can also be called from custom launchers.
+
+For a step-by-step walk-through, threading rules, a copy-paste skeleton, and common gotchas, see [writing-adapters.md](writing-adapters.md).
 
 ## Adding a New Action
 

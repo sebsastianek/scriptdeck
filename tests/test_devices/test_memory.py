@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from PIL import Image
+
 from scriptdeck.core.device import DeviceLayout, KeyEvent
 from scriptdeck.devices.memory import MemoryDevice
+
+
+def _img(color: tuple[int, int, int] = (10, 20, 30)) -> Image.Image:
+    return Image.new("RGB", (8, 8), color=color)
 
 
 class TestMemoryDevice:
@@ -39,7 +45,7 @@ class TestMemoryDevice:
     def test_disconnect_clears_images_and_callback(self) -> None:
         dev = MemoryDevice()
         dev.connect()
-        dev.set_key_image(0, b"png")
+        dev.set_key_image(0, _img())
         dev.on_key_event(lambda e: None)
         dev.disconnect()
         assert 0 not in dev._images
@@ -48,10 +54,28 @@ class TestMemoryDevice:
     def test_set_key_image_storage(self) -> None:
         dev = MemoryDevice()
         dev.connect()
-        dev.set_key_image(0, b"image0")
+        img0 = _img(color=(1, 2, 3))
+        dev.set_key_image(0, img0)
         dev.set_key_image(1, None)
-        assert dev._images[0] == b"image0"
+        assert dev._images[0] is img0
         assert dev._images[1] is None
+
+    def test_supports_brightness_default_true(self) -> None:
+        assert MemoryDevice().supports_brightness is True
+
+    def test_simulate_connection_change_fires_callback(self) -> None:
+        dev = MemoryDevice()
+        seen: list[bool] = []
+        dev.on_connection_change(seen.append)
+        dev.simulate_connection_change(False)
+        dev.simulate_connection_change(True)
+        assert seen == [False, True]
+        assert dev.is_connected is True
+
+    def test_no_connection_callback_is_safe(self) -> None:
+        # Default no-op when no callback was registered.
+        dev = MemoryDevice()
+        dev.simulate_connection_change(False)  # must not raise
 
     def test_press_fires_callback(self) -> None:
         dev = MemoryDevice()

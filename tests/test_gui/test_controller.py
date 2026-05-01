@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from scriptdeck.core import (
     Action,
@@ -58,11 +59,12 @@ def test_attach_registers_callback_and_applies_profile() -> None:
 
     ctrl.attach()
 
-    # MemoryDevice should have received an image for every key
+    # MemoryDevice should have received a PIL Image for every key.
     assert len(device.images) == layout.key_count
     for i in range(layout.key_count):
-        assert device.images[i] is not None
-        assert device.images[i].startswith(b"\x89PNG")
+        img = device.images[i]
+        assert isinstance(img, Image.Image)
+        assert img.size == layout.key_image_size
 
     ctrl.detach()
 

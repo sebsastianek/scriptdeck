@@ -1,4 +1,4 @@
-"""Standalone CLI to open a VirtualStreamDeck window for manual inspection."""
+"""Standalone CLI to open the on-screen virtual device for manual inspection."""
 
 from __future__ import annotations
 
@@ -6,17 +6,17 @@ import sys
 
 from PyQt6.QtWidgets import QApplication
 
-from scriptdeck.devtools.virtual_device import VirtualStreamDeck
 from scriptdeck.core.device import KeyEvent
+from scriptdeck.devtools.virtual_device import VirtualDevice
 
 
 def main() -> int:
-    """Open a VirtualStreamDeck window and log key events to stdout.
+    """Open a VirtualDevice window and log key events to stdout.
 
     Returns an exit code suitable for ``sys.exit``.
     """
     app = QApplication(sys.argv)
-    deck = VirtualStreamDeck()
+    deck = VirtualDevice()
 
     def _log_event(event: KeyEvent) -> None:
         state = "pressed" if event.pressed else "released"
@@ -25,5 +25,4 @@ def main() -> int:
     deck.on_key_event(_log_event)
     deck.connect()
 
-    # Keep the process alive until the window is closed.
     return app.exec()

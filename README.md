@@ -1,9 +1,9 @@
 # scriptdeck
 
-A macOS desktop app for controlling Stream Deck-like devices.
+A macOS desktop app that maps each key on a programmable input surface to a script or a profile switch.
 
-- **Pluggable device layer.** Any HID surface that implements `DeviceAdapter` works (real Elgato Stream Deck, software/virtual stand-in for hardware-free dev, future devices).
-- **Programmable per-key actions.** Each key carries an `Action` (shell command, open URL, keystroke, AppleScript, action sequence, ...). New action types register themselves into the registry.
+- **Bring-your-own device adapter.** `scriptdeck` ships **no** hardware drivers — only the abstract `DeviceAdapter` plus an on-screen virtual device for development. To drive real hardware you write a small adapter class and load it at startup via `--device <module>:<ClassName>` or `--device /path/to/file.py:<ClassName>`. Third-party device libraries are *your* dependency — `scriptdeck` itself stays minimal. See [docs/writing-adapters.md](docs/writing-adapters.md) for the full guide.
+- **Two action types.** Each key either runs a script from `~/Library/Application Support/scriptdeck/scripts/` (the shebang line decides the interpreter) or switches to another profile. Add new types by subclassing `Action` and registering with `@register_action`.
 - **JSON profiles.** Persistent profiles (pages of keys + per-key image/label/action) loaded/saved by `ProfileStore`.
 
 ## Architecture
@@ -11,13 +11,13 @@ A macOS desktop app for controlling Stream Deck-like devices.
 ```
 scriptdeck/
   core/         interfaces, types, registry, profile store  ← stable contract
-  devices/      concrete DeviceAdapter implementations
-  actions/      concrete Action implementations
+  devices/      MemoryDevice (mock) + load_adapter() for user adapters
+  actions/      run_script + switch_profile + script directory helpers
   gui/          PyQt6 desktop UI
-  devtools/     software Stream Deck (virtual device for dev/test)
+  devtools/     on-screen virtual device for hardware-free dev
 ```
 
-Everything outside `core/` programs against the ABCs in `core/`. The GUI never imports a concrete device or action class — it discovers them through the registries.
+Everything outside `core/` programs against the ABCs in `core/`. The GUI never imports a concrete device class — it receives a `DeviceAdapter` instance from the CLI.
 
 ## Development
 
@@ -25,9 +25,18 @@ Everything outside `core/` programs against the ABCs in `core/`. The GUI never i
 python -m venv .venv && source .venv/bin/activate
 pip install -e '.[dev]'
 pytest
-python -m scriptdeck                # run with auto-discovered device
-python -m scriptdeck --virtual      # run with the on-screen virtual device
+python -m scriptdeck --virtual                          # on-screen virtual device
+python -m scriptdeck --device my_pkg:MyAdapter          # importable adapter
+python -m scriptdeck --device /path/to/file.py:Adapter  # single-file adapter
 ```
+
+### Writing an adapter
+
+`scriptdeck` ships nothing device-specific. Your adapter is a class that
+subclasses `scriptdeck.core.DeviceAdapter`, has a no-arg constructor, and
+implements 8 methods. The contract, threading rules, a copy-paste skeleton,
+and how to load the adapter at runtime are all in
+[docs/writing-adapters.md](docs/writing-adapters.md).
 
 ## Packaging
 
@@ -53,8 +62,7 @@ make app            # alias build (fast iteration, not standalone)
 
 The first time you run the built app, macOS may prompt for:
 
-- **Accessibility** — required so the app can send keystrokes to other applications.
-- **Automation** — required so AppleScript actions can control other apps.
+- **Automation** — required if any script you run uses AppleScript / `osascript` to control other apps.
 
 Grant these permissions in **System Settings → Privacy & Security** when prompted.
 

@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
-from scriptdeck.core.device import DeviceAdapter, DeviceLayout, KeyEvent, KeyEventCallback
+from typing import TYPE_CHECKING
+
+from scriptdeck.core.device import (
+    ConnectionChangeCallback,
+    DeviceAdapter,
+    DeviceLayout,
+    KeyEvent,
+    KeyEventCallback,
+)
+
+if TYPE_CHECKING:
+    from PIL.Image import Image as PILImage
 
 
 class MemoryDevice(DeviceAdapter):
     """In-process mock device that stores state in memory.
 
-    No I/O, no threads.  Callbacks are fired synchronously from
-    :meth:`press` and :meth:`release`.
+    No I/O, no threads. Callbacks are fired synchronously from
+    :meth:`press`, :meth:`release`, and :meth:`simulate_disconnect`.
     """
 
     def __init__(self, layout: DeviceLayout | None = None) -> None:
@@ -18,8 +29,9 @@ class MemoryDevice(DeviceAdapter):
         )
         self._connected = False
         self._brightness = 100
-        self._images: dict[int, bytes | None] = {}
+        self._images: dict[int, PILImage | None] = {}
         self._callback: KeyEventCallback | None = None
+        self._connection_callback: ConnectionChangeCallback | None = None
 
     @property
     def name(self) -> str:
@@ -44,9 +56,10 @@ class MemoryDevice(DeviceAdapter):
         self._connected = False
         self._images.clear()
         self._callback = None
+        self._connection_callback = None
 
-    def set_key_image(self, key_index: int, png_bytes: bytes | None) -> None:
-        self._images[key_index] = png_bytes
+    def set_key_image(self, key_index: int, image: PILImage | None) -> None:
+        self._images[key_index] = image
 
     def set_brightness(self, percent: int) -> None:
         self._brightness = max(0, min(100, percent))
@@ -54,9 +67,12 @@ class MemoryDevice(DeviceAdapter):
     def on_key_event(self, callback: KeyEventCallback) -> None:
         self._callback = callback
 
+    def on_connection_change(self, callback: ConnectionChangeCallback) -> None:
+        self._connection_callback = callback
+
     @property
-    def images(self) -> dict[int, bytes | None]:
-        """Read-only view of stored key images, by index."""
+    def images(self) -> dict[int, PILImage | None]:
+        """Read-only view of stored PIL images, by index."""
         return self._images
 
     def simulate_key_event(self, event: KeyEvent) -> None:
@@ -71,3 +87,9 @@ class MemoryDevice(DeviceAdapter):
     def release(self, key_index: int) -> None:
         """Simulate a key release, firing the registered callback."""
         self.simulate_key_event(KeyEvent(key_index=key_index, pressed=False))
+
+    def simulate_connection_change(self, connected: bool) -> None:
+        """Fire a connection-change event for tests."""
+        self._connected = connected
+        if self._connection_callback is not None:
+            self._connection_callback(connected)

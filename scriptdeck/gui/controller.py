@@ -83,15 +83,15 @@ class DeviceController:
             key = page.key_at(i)
             label = key.label if key else ""
             image_path = key.image_path if key else None
-            png = render_key_image(layout, label, image_path)
-            self.device.set_key_image(i, png)
+            img = render_key_image(layout, label, image_path)
+            self.device.set_key_image(i, img)
 
     def set_key(self, key: Key) -> None:
         """Persist *key* into the current page and re-render it."""
         self.profile.current_page().upsert_key(key)
         layout = self.device.layout
-        png = render_key_image(layout, key.label, key.image_path)
-        self.device.set_key_image(key.index, png)
+        img = render_key_image(layout, key.label, key.image_path)
+        self.device.set_key_image(key.index, img)
 
     def switch_profile(self, profile: Profile) -> None:
         """Swap to *profile* and render it."""
